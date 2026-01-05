@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - WhatsApp Manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .main-container {
+            display: flex;
+            gap: 0;
+            height: 100vh;
+            background: #fff;
+        }
+        
+        .sidebar {
+            width: 350px;
+            background: #f8f9fa;
+            border-right: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .sidebar-header {
+            background: #25D366;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-header h2 {
+            margin: 0 0 10px 0;
+            font-size: 20px;
+        }
+        
+        .sidebar-header p {
+            margin: 0;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .contacts-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        
+        .contact-item {
+            padding: 15px;
+            background: white;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        
+        .contact-item:hover {
+            background: #f0f0f0;
+        }
+        
+        .contact-item.active {
+            background: #e7f5f0;
+            border-left-color: #25D366;
+        }
+        
+        .contact-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .contact-phone {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .sidebar-footer {
+            padding: 15px;
+            border-top: 1px solid #ddd;
+            flex-shrink: 0;
+        }
+        
+        .btn-logout {
+            width: 100%;
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .btn-logout:hover {
+            background: #c82333;
+        }
+        
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+        
+        .header {
+            background: #25D366;
+            color: white;
+            padding: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .header h3 {
+            margin: 0;
+        }
+        
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .message {
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            max-width: 70%;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+        
+        .message.from-user {
+            align-self: flex-end;
+            background: #25D366;
+            color: white;
+            margin-left: auto;
+        }
+        
+        .message.from-contact {
+            align-self: flex-start;
+            background: white;
+            color: black;
+            border: 1px solid #ddd;
+        }
+        
+        .messages {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .input-area {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #ddd;
+            display: flex;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        
+        .input-area input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .input-area button {
+            padding: 10px 20px;
+            background: #25D366;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .input-area button:hover {
+            background: #1eba4f;
+        }
+        
+        .placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #999;
+            font-size: 18px;
+        }
+        
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #999;
+        }
+        
+        .empty-state h3 {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>💬 WhatsApp</h2>
+                <p>{{ username }} ({{ role }})</p>
+            </div>
+            
+            <div class="contacts-list" id="contactsList">
+                <div class="empty-state">
+                    <p>📱 No contacts yet</p>
+                    <small>Messages will appear here</small>
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <button onclick="openTestModal()" style="width: 100%; background: #007bff; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; margin-bottom: 10px;">
+                    📝 Test Message
+                </button>
+                <a href="/logout" class="btn-logout">Logout</a>
+            </div>
+        </div>
+        
+        <!-- Main Chat Area -->
+        <div class="main-content">
+            <div class="header">
+                <h3 id="selectedContact">Select a contact to start chatting</h3>
+            </div>
+            
+            <div class="chat-area">
+                <div class="messages" id="messages"></div>
+                <div class="input-area" id="inputArea" style="display: none;">
+                    <input 
+                        type="text" 
+                        id="messageInput" 
+                        placeholder="Type a message..."
+                        autocomplete="off"
+                    >
+                    <button onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedPhone = null;
+
+        // Load contacts on page load
+        window.addEventListener('load', loadContacts);
+
+        function loadContacts() {
+            fetch('/api/contacts')
+                .then(response => response.json())
+                .then(contacts => {
+                    const list = document.getElementById('contactsList');
+                    
+                    if (Object.keys(contacts).length === 0) {
+                        list.innerHTML = '<div class="empty-state"><p>📱 No contacts yet</p><small>Messages will appear here</small></div>';
+                        return;
+                    }
+                    
+                    list.innerHTML = '';
+                    for (const [phone, contact] of Object.entries(contacts)) {
+                        const item = document.createElement('div');
+                        item.className = 'contact-item';
+                        item.onclick = () => selectContact(phone, contact);
+                        
+                        const lastMsg = contact.last_message ? 
+                            `Last: ${contact.last_message.text.substring(0, 30)}...` :
+                            'No messages yet';
+                        
+                        item.innerHTML = `
+                            <div class="contact-name">${contact.name}</div>
+                            <div class="contact-phone">${phone}</div>
+                            <small style="color: #999;">${lastMsg}</small>
+                        `;
+                        
+                        list.appendChild(item);
+                    }
+                })
+                .catch(error => console.error('Error loading contacts:', error));
+        }
+
+        function selectContact(phone, contact) {
+            selectedPhone = phone;
+            
+            // Update sidebar
+            document.querySelectorAll('.contact-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+            
+            // Update header
+            document.getElementById('selectedContact').textContent = `${contact.name} (${phone})`;
+            
+            // Show input area
+            document.getElementById('inputArea').style.display = 'flex';
+            
+            // Load messages
+            loadMessages(phone);
+        }
+
+        function loadMessages(phone) {
+            fetch(`/api/messages/${phone}`)
+                .then(response => response.json())
+                .then(messages => {
+                    const messagesDiv = document.getElementById('messages');
+                    messagesDiv.innerHTML = '';
+                    
+                    if (messages.length === 0) {
+                        messagesDiv.innerHTML = '<div class="placeholder">Start a conversation...</div>';
+                        return;
+                    }
+                    
+                    messages.forEach(msg => {
+                        const msgEl = document.createElement('div');
+                        msgEl.className = `message from-${msg.sender === 'user' ? 'user' : 'contact'}`;
+                        msgEl.textContent = msg.text;
+                        messagesDiv.appendChild(msgEl);
+                    });
+                    
+                    // Scroll to bottom
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                })
+                .catch(error => console.error('Error loading messages:', error));
+        }
+
+        function sendMessage() {
+            if (!selectedPhone) {
+                alert('Please select a contact first');
+                return;
+            }
+            
+            const messageInput = document.getElementById('messageInput');
+            const message = messageInput.value.trim();
+            
+            if (!message) return;
+            
+            fetch('/api/send_message', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    to: selectedPhone,
+                    message: message
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    messageInput.value = '';
+                    loadMessages(selectedPhone);
+                } else {
+                    alert('Error sending message: ' + data.error);
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        // Allow sending with Enter key
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && e.target.id === 'messageInput') {
+                sendMessage();
+            }
+        });
+
+        // Reload contacts every 5 seconds
+        setInterval(loadContacts, 5000);
+    </script>
+
+    <!-- Test Modal -->
+    <div id="testModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: white; padding: 30px; border-radius: 8px; width: 90%; max-width: 400px;">
+            <h3>📱 Test Message</h3>
+            <p style="color: #666; font-size: 14px;">Simulate an incoming WhatsApp message for testing</p>
+            
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: bold;">Contact Name:</label>
+                <input type="text" id="testName" placeholder="e.g., John Doe" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box;">
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: bold;">Phone Number:</label>
+                <input type="text" id="testPhone" placeholder="e.g., 2347032411297" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box;">
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: bold;">Message:</label>
+                <textarea id="testMessage" placeholder="e.g., Hello, this is a test message!" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; height: 80px; resize: vertical;"></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+                <button onclick="closeTestModal()" style="flex: 1; padding: 10px; background: #ddd; border: none; border-radius: 4px; cursor: pointer;">Cancel</button>
+                <button onclick="sendTestMessage()" style="flex: 1; padding: 10px; background: #25D366; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Send Test</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openTestModal() {
+            document.getElementById('testModal').style.display = 'flex';
+        }
+
+        function closeTestModal() {
+            document.getElementById('testModal').style.display = 'none';
+        }
+
+        function sendTestMessage() {
+            const name = document.getElementById('testName').value.trim();
+            const phone = document.getElementById('testPhone').value.trim();
+            const message = document.getElementById('testMessage').value.trim();
+            
+            if (!name || !phone || !message) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            fetch('/api/test_message', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    phone: phone,
+                    name: name,
+                    message: message
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    alert('✅ Test message added! Refresh to see it.');
+                    closeTestModal();
+                    document.getElementById('testName').value = '';
+                    document.getElementById('testPhone').value = '';
+                    document.getElementById('testMessage').value = '';
+                    loadContacts();
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error sending test message');
+            });
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('testModal').addEventListener('click', (e) => {
+            if (e.target.id === 'testModal') {
+                closeTestModal();
+            }
+        });
+    </script>
+</body>
+</html>
